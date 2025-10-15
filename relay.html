@@ -1,0 +1,189 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Relay Control (ThingSpeak)</title>
+  <style>
+    :root{
+      /* Premium light theme palette */
+      --bg1:#f7f7fb; /* soft porcelain */
+      --bg2:#eef3ff; /* whisper blue */
+      --card:#ffffff;
+      --accent:#2563eb; /* royal blue */
+      --accent2:#06b6d4; /* crystal cyan */
+      --ok:#16a34a; /* jade */
+      --warn:#b45309; /* bronze */
+      --err:#dc2626; /* scarlet */
+      --text:#0f172a; /* ink */
+      --muted:#475569; /* slate */
+      --border:#e6e8f2; /* pale border */
+      --shadow: 0 18px 50px rgba(37, 99, 235, .10), 0 6px 22px rgba(6, 182, 212, .08);
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:var(--text);
+      background:
+        radial-gradient(800px 400px at -10% -10%, rgba(37,99,235,.08) 0%, transparent 60%),
+        radial-gradient(700px 380px at 110% -10%, rgba(6,182,212,.10) 0%, transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .card{
+      width: min(420px, 96vw);
+      background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .header{ padding:20px 24px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border); }
+    .title{ font-size:18px; font-weight:700; }
+    .subtitle{ color:var(--muted); font-size:13px; }
+    .content{ padding:20px 24px; }
+    .section{ margin-bottom:14px; }
+    .section h3{ margin:0 0 8px 0; font-size:14px; color:#0f172a; letter-spacing:.2px; }
+    .tile{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; background: linear-gradient(180deg, #ffffff, #fbfdff); border:1px solid var(--border); border-radius:16px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
+    .tile .meta{ display:flex; flex-direction:column; gap:4px; }
+    .tile .name{ font-weight:700; }
+    .chip{ display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); letter-spacing:.3px; }
+    .chip.ok{ background:linear-gradient(180deg,#eafff3,#f6fffb); color:#0f5132; border-color:#b7f7d0; }
+    .chip.off{ background:linear-gradient(180deg,#fff1f1,#fff7f7); color:#7f1d1d; border-color:#ffd1d1; }
+
+    /* iOS-like switch */
+    .switch{ position:relative; width:74px; height:38px; border-radius:999px; cursor:pointer; border:none; background:#eef2f7; box-shadow: inset 0 0 0 1px #d7deea; transition: background .2s ease, box-shadow .2s ease; }
+    .switch .knob{ position:absolute; top:4px; left:4px; width:30px; height:30px; border-radius:50%; background:#ffffff; box-shadow: 0 2px 6px rgba(0,0,0,.12); transition: transform .2s ease, background .2s ease; }
+    .switch.is-on{ background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: inset 0 0 0 1px rgba(37,99,235,.10); }
+    .switch.is-on .knob{ transform: translateX(36px); background:#ffffff; }
+
+    .btnrow{ display:flex; flex-wrap:wrap; gap:10px; }
+    .btn{
+      appearance:none; border:none; border-radius:12px; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer;
+      color:#0f172a; background:#e2e8f0; transition: transform .06s ease, filter .2s ease; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+    }
+    .btn:hover{ filter:brightness(1.03); }
+    .btn:active{ transform: translateY(1px); }
+    .on{ background: linear-gradient(135deg, #34d399, #22d3ee); color:#041016; }
+    .off{ background: linear-gradient(135deg, #fda4af, #fb7185); color:#2a0710; }
+    .read{ background: linear-gradient(135deg, #c4b5fd, #60a5fa); color:#0b1022; }
+    .status{ padding:14px 16px; margin-top:10px; background: #ffffff; border: 1px solid var(--border); border-radius:12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; }
+    .footer{ padding:14px 24px; border-top:1px solid var(--border); color:var(--muted); font-size:12px; display:flex; justify-content:space-between; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="title">Relay Control</div>
+        <div class="subtitle">Water & Feed Relay Control</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="section">
+        <div class="tile">
+          <div class="meta">
+            <div class="name">Water Relay</div>
+            <div id="chip-water" class="chip off">OFF</div>
+          </div>
+          <button id="switch-water" class="switch" onclick="toggleState(1)"><span class="knob"></span></button>
+        </div>
+        
+      </div>
+
+      <div class="section">
+        <div class="tile">
+          <div class="meta">
+            <div class="name">Feed Relay</div>
+            <div id="chip-feed" class="chip off">OFF</div>
+          </div>
+          <button id="switch-feed" class="switch" onclick="toggleState(2)"><span class="knob"></span></button>
+        </div>
+        
+      </div>
+
+      
+    </div>
+    <div class="footer">
+      <span></span>
+      <span><span style="color:var(--ok)">●</span> Online</span>
+    </div>
+  </div>
+
+  <script>
+    // Embedded credentials (hidden from UI). Change here if needed.
+    const WRITE_KEY = "PNCJE5ZCR41898SY";
+    const READ_KEY  = "A8MZ7KZPCEGQH0FD";
+    const CHANNEL_ID = "3118934";
+    const fieldState = { 1: null, 2: null }; // null=unknown, 0=OFF, 1=ON
+
+    async function setState(val, field){
+      setStatus('Sending field' + field + '=' + val + ' ...');
+      try {
+        const res = await fetch('https://api.thingspeak.com/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'api_key=' + encodeURIComponent(WRITE_KEY) + '&field' + encodeURIComponent(field) + '=' + encodeURIComponent(val)
+        });
+        const text = (await res.text()).trim();
+        if(res.ok && text !== '0') {
+          setStatus('OK (entry ' + text + ')');
+          fieldState[field] = val;
+          renderButtons();
+        }
+        else setStatus('Write failed (' + res.status + '): ' + text);
+      } catch (e) {
+        setStatus('Network error: ' + e);
+      }
+    }
+
+    async function readState(field){
+      try {
+        const url = 'https://api.thingspeak.com/channels/' + encodeURIComponent(CHANNEL_ID) + '/fields/' + encodeURIComponent(field) + '/last.txt?api_key=' + encodeURIComponent(READ_KEY);
+        const res = await fetch(url);
+        const txt = (await res.text()).trim();
+        if(res.ok) {
+          const v = (txt === '1') ? 1 : 0;
+          fieldState[field] = v;
+          renderButtons();
+        }
+      } catch (e) {
+        // silent
+      }
+    }
+
+    async function toggleState(field){
+      // If unknown, refresh once, then toggle
+      if(fieldState[field] === null){
+        await readState(field);
+      }
+      const next = fieldState[field] === 1 ? 0 : 1;
+      await setState(next, field);
+    }
+
+    function renderButtons(){
+      const s1 = fieldState[1];
+      const s2 = fieldState[2];
+
+      const sw1 = document.getElementById('switch-water');
+      const sw2 = document.getElementById('switch-feed');
+      const chip1 = document.getElementById('chip-water');
+      const chip2 = document.getElementById('chip-feed');
+
+      if(sw1){ sw1.classList.toggle('is-on', s1 === 1); }
+      if(chip1){ chip1.textContent = s1 === 1 ? 'ON' : 'OFF'; chip1.className = 'chip ' + (s1 === 1 ? 'ok' : 'off'); }
+
+      if(sw2){ sw2.classList.toggle('is-on', s2 === 1); }
+      if(chip2){ chip2.textContent = s2 === 1 ? 'ON' : 'OFF'; chip2.className = 'chip ' + (s2 === 1 ? 'ok' : 'off'); }
+    }
+
+    function setStatus(msg){ /* removed status bar */ }
+
+    // Load initial states on first open
+    (async function init(){
+      try { await readState(1); } catch(e) {}
+      try { await readState(2); } catch(e) {}
+      renderButtons();
+    })();
+  </script>
+</body>
+</html>
+
+
